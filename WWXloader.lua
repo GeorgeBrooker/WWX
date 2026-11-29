@@ -64,6 +64,9 @@ env.info("Loading Plugins", false)
 -- "plugins" here are like wrappers or translation layers between the component and the specific mission requirements of WWX
 assert(loadfile(pathToWWX.."Plugins\\DF_firebases.lua"))()
 assert(loadfile(pathToWWX.."Plugins\\DF_submarines.lua"))()
+if CIVILIAN_AIR_TRAFFIC then
+   assert(loadfile(pathToWWX.."Plugins\\civilian_air_traffic\\DF_civilian_air_traffic.lua"))()
+end
 if CAP and PROTECT_HELICOPTERS then
    assert(loadfile(pathToWWX.."Plugins\\DF_irondome.lua"))()
 end

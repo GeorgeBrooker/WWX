@@ -3518,6 +3518,9 @@ if RESPAWNGROUPS then
     dfc.populateRespawnTemplate()
     dfc.respawnLoop()
 end
+if CIVILIAN_AIR_TRAFFIC then
+    CAT.init()
+end
 dfc.mainLoop()
 dfc.saveLoop()
 if CARGO then

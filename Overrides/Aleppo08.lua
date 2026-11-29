@@ -19,6 +19,12 @@ JTACS = {
 --    avoidFrequencies = {},
 --    callsignOverride = {}
 }
+CIVILIAN_AIR_TRAFFIC = {
+    lat = 34.4909,
+    lon = 33.2034,
+    range = 250,
+    refresh_rate = 0.1,
+}
 CAS = true
 STRIKES = true
 REAPER = false
