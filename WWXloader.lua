@@ -9,6 +9,7 @@ assert(loadfile(pathToWWX.."Utils\\df_utils.lua"))()
 assert(loadfile(pathToWWX.."Utils\\utils.lua"))()
 assert(loadfile(pathToWWX.."Utils\\drawingTools.lua"))()
 assert(loadfile(pathToWWX.."Utils\\WWEvents.lua"))()
+assert(loadfile(pathToWWX.."Utils\\contactDrawingTools.lua"))()
 --spawning
 assert(loadfile(pathToWWX.."Utils\\UnitSpawning\\Funcs.lua"))()
 assert(loadfile(pathToWWX.."Utils\\UnitSpawning\\Values.lua"))()
