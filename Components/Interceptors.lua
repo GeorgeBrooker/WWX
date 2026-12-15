@@ -43,7 +43,7 @@ local totalIntercepting = {
     [1] = 0,
     [2] = 0,
 }
-local updateInterval = 60
+local updateInterval = 30
 function intr.initTables()
     if INTERCEPTORS.interceptLimit == nil then INTERCEPTORS.interceptLimit = 1 end
     for i = 1, INTERCEPTORS.interceptLimit do
@@ -110,6 +110,80 @@ function intr.safeInterceptDecrement(coalitionId)
         totalIntercepting[coalitionId] = totalIntercepting[coalitionId] - 1
     end
 end
+function intr.generateMission(TargetX, TargetZ, alt, targetId)
+    local speed = 1000
+    return {
+        id = "Mission",
+        params = {
+            airborne = true,
+            route = {
+                points = {
+                    {
+                        ["alt"] = alt,
+                        ["alt_type"] = "BARO",
+                        ["type"] = "Turning Point",
+                        ["action"] = "Turning Point",
+                        ["x"] = TargetX,
+                        ["y"] = TargetZ, -- kill DCS
+                        ["speed"] = speed,
+                        ["speed_locked"] = true,
+                        ["task"] = {
+                            ["id"] = "ComboTask",
+                            ["params"] = { ["tasks"] = {} },
+                        },
+                    },
+                },
+            },
+        },
+    }
+end
+function intr.calculateInterceptPoint(targetPoint, interceptorPoint, speed, targetVelocity)
+    if targetPoint and interceptorPoint and speed then
+        speed = mist.vec.mag(speed) or 300 -- fall back to .85 mach
+        if speed <= 0 then
+            env.info("[INTERCEPTORS]: ERROR interceptor speed is a negative?", false)
+            speed = 300
+        end
+
+        targetVelocity = targetVelocity or {}
+        local vx = targetVelocity.x or 0
+        local vz = targetVelocity.z or 0
+        local rx = targetPoint.x - interceptorPoint.x
+        local rz = targetPoint.z - interceptorPoint.z
+        local distance = math.sqrt(rx * rx + rz * rz)
+
+        local a = vx * vx + vz * vz - speed * speed
+        local b = 2 * (rx * vx + rz * vz)
+        local c = distance * distance
+        local interceptTime
+
+        if c == 0 then -- Merged
+            interceptTime = 0
+        elseif math.abs(a) < 1e-6 then -- Equal velocity
+            if b < 0 then
+                interceptTime = -c / b
+            end
+        else
+            local discriminant = b * b - 4 * a * c
+            if discriminant >= 0 then
+                local root = math.sqrt(discriminant)
+                local firstTime = (-b - root) / (2 * a)
+                local secondTime = (-b + root) / (2 * a)
+                if firstTime > 0 then interceptTime = firstTime end
+                if secondTime > 0 and (not interceptTime or secondTime < interceptTime) then
+                    interceptTime = secondTime
+                end
+            end
+        end
+
+        interceptTime = interceptTime or (distance / speed) -- If no intercept point exists, interpolate chase position
+        return {
+            x = targetPoint.x + vx * interceptTime,
+            y = targetPoint.y,
+            z = targetPoint.z + vz * interceptTime,
+        }
+    end
+end
 function intr.checkInterceptor(param)
     env.info("Checking interceptor group " .. param.groupName, debug)
     local group = Group.getByName(param.groupName)
@@ -134,23 +208,24 @@ function intr.checkInterceptor(param)
                             timer.scheduleFunction(intr.checkInterceptor, param, timer.getTime() + updateInterval)
                             return
                         end
-                        local interceptPoint = {
-                        id = 'Orbit',
-                            params = {
-                            pattern = 'Circle',
-                            point = targetPoint,
-                            speed = 1000,
-                            altitude = targetPoint.y,
-                            } 
-                        }
+                        local interceptorUnit = group:getUnit(1)
+                        local interceptorPoint = interceptorUnit and interceptorUnit:getPoint()
+                        local interceptorSpeed = interceptorUnit and interceptorUnit:getVelocity()
+                        local interceptPoint = intr.calculateInterceptPoint(
+                            targetPoint,
+                            interceptorPoint,
+                            interceptorSpeed,
+                            target:getVelocity()
+                        ) or targetPoint
+                        local mission = intr.generateMission(interceptPoint.x, interceptPoint.z, interceptPoint.y, target:getID())
                         local interceptTask = {
                             id = "EngageUnit",
                             params = {
                                 unitId = target:getID(),
                             }
                         }
-                        controller:pushTask(interceptPoint)
-                        controller:setTask(interceptTask)
+                        controller:setTask(mission)
+                        controller:pushTask(interceptTask)
                     end
                 end
             else
