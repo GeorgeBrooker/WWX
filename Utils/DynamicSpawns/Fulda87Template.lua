@@ -68,6 +68,8 @@ Airframes = {
             ["CH-47Fbl1"] = true,
 			["C-101CC"] = true,
 			["MB-339A"] = true,
+			["F-104G"] = true,
+			["F-100D"] = true,
         },
         forward = {
             ["AV8BNA"] = true,
@@ -85,6 +87,8 @@ Airframes = {
             ["CH-47Fbl1"] = true,
 			["C-101CC"] = true,
 			["MB-339A"] = true,
+			["F-104G"] = true,
+			["F-100D"] = true,
         },
         carrier = {
         },
